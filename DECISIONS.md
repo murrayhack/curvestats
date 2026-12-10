@@ -1,0 +1,245 @@
+# Decisions
+
+Every decision made for curvestats. IDs are in the order decisions were
+recorded, and the date is when each was made. Nothing is deleted. When a
+later decision overrules an earlier one, the earlier entry stays, its status
+becomes **Superseded**, and it names what replaced it. [PLAN.md](PLAN.md)
+has the longer reasoning; this file is the register.
+
+Decisions from before 2026-12-10 were recorded afterwards, when the
+documentation set was added, from the session that built the extension.
+
+Status values:
+
+- **Active:** in force.
+- **Superseded by D-n:** overruled; D-n is what holds now.
+- **Open:** a choice that has been named but not yet made.
+- **Rejected:** considered and turned down. Kept so it is not proposed again
+  without a new reason.
+
+"Decided by" is who made the call: the user, or Claude as a recommendation
+the user accepted without changing it.
+
+## Index
+
+| ID | Date | Decision | Status |
+| --- | --- | --- | --- |
+| D-1 | 2026-11-16 | Wrap the console export script in a browser extension | Active |
+| D-2 | 2026-11-16 | One Manifest V3 codebase for Firefox and Chrome | Active |
+| D-3 | 2026-11-16 | Plain JavaScript, no build step, no dependencies | Active |
+| D-4 | 2026-11-16 | Navigate to the Matches tab automatically | Active |
+| D-5 | 2026-11-16 | Progress box and Stop button on the page | Active |
+| D-6 | 2026-11-16 | Sign Firefox builds as unlisted on AMO | Active |
+| D-7 | 2026-11-16 | Keep AMO API keys in the macOS Keychain, read by sign.sh | Active |
+| D-8 | 2026-11-16 | Icon: navy square with a curve | Superseded by D-9 |
+| D-9 | 2026-11-16 | Icon: 🤒 🐍 📥 emoji (Apple), then 🥵 instead of 🤒 | Superseded by D-17 |
+| D-10 | 2026-11-16 | Browser automation for Firefox (Playwright MCP or Selenium) | Rejected |
+| D-11 | 2026-11-19 | Find the profile button and Matches tab by `guide-*` ids | Active |
+| D-12 | 2026-11-19 | Open a configurable dashboard after an export | Active |
+| D-13 | 2026-11-19 | Import into the dashboard by feeding its file input | Active |
+| D-14 | 2026-11-19 | Minimum Firefox 140 | Active |
+| D-15 | 2026-11-19 | Local date and time in the export filename | Active |
+| D-16 | 2026-11-19 | Public repo murrayhack/curvestats, signed builds as GitHub Releases | Active |
+| D-17 | 2026-11-19 | Icon from Twemoji graphics, history rewritten to drop Apple emoji | Active |
+| D-18 | 2026-11-19 | Chrome: developer-mode install only, no Chrome Web Store | Active |
+| D-19 | 2026-12-10 | Popup only sends messages; the background script does tab work | Active |
+| D-20 | 2026-12-10 | Quick start, phase 1: create a room | Active |
+| D-21 | 2026-12-10 | Quick start, phase 2: which room settings to apply, and how | Superseded by D-23 |
+| D-22 | 2026-12-10 | Standard documentation set and commit conventions | Active |
+| D-23 | 2026-12-10 | Room preset saved from the game's own dialog, applied by Quick start | Active |
+| D-24 | 2026-12-10 | Never store the room password | Active |
+| D-25 | 2026-12-10 | Quick start creates the room straight away, with an opt-out | Active |
+
+## Entries
+
+### D-1: Wrap the console export script in a browser extension
+2026-11-16 · Decided by the user · **Active**
+
+The match export started as `export-script.js`, pasted into the DevTools
+console on the profile's Matches tab. The user asked for an extension that
+runs it with one click. The script itself is kept in the repo unchanged.
+
+### D-2: One Manifest V3 codebase for Firefox and Chrome
+2026-11-16 · Decided by Claude · **Active**
+
+`chrome.*` APIs (Firefox supports them), Manifest V3, and a `background`
+entry with both `service_worker` (Chrome) and `scripts` (Firefox). Firefox
+was tested first; Chrome was confirmed working by the user on 2026-11-19.
+
+### D-3: Plain JavaScript, no build step, no dependencies
+2026-11-16 · Decided by Claude · **Active**
+
+The extension is a handful of small files; a bundler would add more than it
+saves. The `extension/` folder is what is loaded and signed.
+
+### D-4: Navigate to the Matches tab automatically
+2026-11-16 · Decided by the user · **Active**
+
+The user asked for the extension to reach the match list on its own. If
+the match list is not open, the script opens the profile and the Matches
+tab. How the elements are found is D-11.
+
+### D-5: Progress box and Stop button on the page
+2026-11-16 · Decided by Claude · **Active**
+
+An export can take minutes and the popup closes, so progress is shown in a
+fixed box on the game page. "Stop & download" replaces the console's
+`window.__cfStop = true` and keeps what was fetched.
+
+### D-6: Sign Firefox builds as unlisted on AMO
+2026-11-16 · Decided by the user, on Claude's suggestion · **Active**
+
+Temporary add-ons disappear when Firefox restarts. Unlisted signing gives a
+permanently installable `.xpi` without a public store listing. The gecko id
+is `curvestats@kodamera.se`. AMO rejects a version it has already signed.
+
+### D-7: Keep AMO API keys in the macOS Keychain, read by sign.sh
+2026-11-16 · Decided by Claude · **Active**
+
+Entries `amo-api-key` and `amo-api-secret`. `sign.sh` reads them and passes
+them to `web-ext` as environment variables, so the keys never appear in the
+repo, a command line or Claude's output.
+
+### D-8: Icon: navy square with a curve
+2026-11-16 · Decided by Claude · **Superseded by D-9**
+
+A blue curve ending in a yellow dot on Curve Fever's navy. Replaced at the
+user's request.
+
+### D-9: Icon: 🤒 🐍 📥 emoji (Apple), then 🥵 instead of 🤒
+2026-11-16 · Decided by the user · **Superseded by D-17**
+
+The user asked for a logo from the download, fever and snake emoji, then
+swapped the fever face for the hot face. Rendered with Apple Color Emoji,
+whose artwork is copyrighted, which mattered once the repo went public.
+
+### D-10: Browser automation for Firefox (Playwright MCP or Selenium)
+2026-11-16 · Decided by the user · **Rejected**
+
+Claude offered a Playwright MCP server or a Selenium/geckodriver script to
+test against the live game. The user declined both and prefers Claude in
+Chrome, when it connects.
+
+### D-11: Find the profile button and Matches tab by `guide-*` ids
+2026-11-19 · Decided by Claude · **Active**
+
+The first version matched the text "Matches", which also matched a profile
+stats label and clicked that. The game's onboarding ids
+(`#guide-topbar-profile`, `#guide-profile-matches`) are stable and
+language-independent; text matching on tab buttons stays as a fallback.
+
+### D-12: Open a configurable dashboard after an export
+2026-11-19 · Decided by the user · **Active**
+
+An "Open dashboard" checkbox in the popup. The dashboard address is a
+setting on the options page, not built in, so the extension is not tied to
+one group's setup.
+
+### D-13: Import into the dashboard by feeding its file input
+2026-11-19 · Decided by Claude · **Active**
+
+The dashboard imports a file dropped on its `/import` page. Rather than
+calling its API, the extension opens that page and sets the File on the
+drop zone's `<input type=file>`, so the dashboard's own upload, login and
+result display are reused and the dashboard needed no changes. The site
+permission is requested on the options page (`optional_host_permissions`).
+The JSON is still downloaded as a copy.
+
+### D-14: Minimum Firefox 140
+2026-11-19 · Decided by Claude · **Active**
+
+AMO requires `data_collection_permissions` (declared as none), which Firefox
+supports from 140.
+
+### D-15: Local date and time in the export filename
+2026-11-19 · Decided by the user · **Active**
+
+`curvefever_matcher_YYYY-MM-DD_HHMM.json` in local time, so several sessions
+a day don't get "(1)" suffixes. The date used to be UTC.
+
+### D-16: Public repo murrayhack/curvestats, signed builds as GitHub Releases
+2026-11-19 · Decided by the user · **Active**
+
+Signed `.xpi` files are attached to releases as `curvestats-X.Y.Z.xpi`.
+They are not committed. Unlisted add-ons don't update themselves; users
+install each release.
+
+### D-17: Icon from Twemoji graphics, history rewritten to drop Apple emoji
+2026-11-19 · Decided by the user, on Claude's suggestion · **Active**
+
+Supersedes D-9. Same emoji (🥵 🐍 📥) from Twemoji, CC-BY 4.0, credited in
+the README. The git history was squashed into one commit and force-pushed
+so the Apple renders are no longer in the repo.
+
+### D-18: Chrome: developer-mode install only, no Chrome Web Store
+2026-11-19 · Decided by the user · **Active**
+
+Chrome users load the `extension` folder unpacked. Publishing to the Chrome
+Web Store (unlisted, $5 one-time fee) was offered and turned down.
+
+### D-19: Popup only sends messages; the background script does tab work
+2026-12-10 · Decided by Claude · **Active**
+
+The popup used to find or open the game tab and inject the export itself.
+When it had to open a new tab, the browser closed the popup on focus change
+and the export never started. Now the popup sends `cf-export` or
+`cf-quickstart` and closes; `background.js` handles the tab.
+
+### D-20: Quick start, phase 1: create a room
+2026-12-10 · Decided by the user · **Active**
+
+A Quick start button in the popup opens Curve Fever (or switches to its tab)
+and clicks the main menu's Create room button (`#guide-create-match-button`).
+That opens the game's Room settings dialog; it does not create a room by
+itself. The click was verified by Claude in the user's Chrome on 2026-12-10;
+the popup and background flow is **unverified** until the user has tried it.
+
+### D-21: Quick start, phase 2: which room settings to apply, and how
+2026-12-10 · **Superseded by D-23**
+
+The room settings screen is not readable from the game's code without a
+logged-in browser. Needs the user's usual steps and the settings panel's
+outerHTML. Ideas so far: settings stored as a preset on the options page so
+other groups can save their own, and copying the invite link to the
+clipboard. Resolved the same day once Claude could read the dialog in
+Chrome (D-23).
+
+### D-22: Standard documentation set and commit conventions
+2026-12-10 · Decided by the user · **Active**
+
+AGENTS.md, CLAUDE.md, README.md, PLAN.md, DECISIONS.md and TASKS.md, per the
+user's global instructions. Commits from now on have no `Co-Authored-By` or
+Claude Code footer; the two earlier commits have one.
+
+### D-23: Room preset saved from the game's own dialog, applied by Quick start
+2026-12-10 · Decided by Claude · **Active**
+
+Supersedes D-21. The Room settings dialog is a form of toggle groups with
+stable ids (`#access`, `#allowSpectators`, `#gamemode`, `#gamemodeVersion`,
+`#ranked`, `#powers`, `#extrapower`, `#pickups`, `#turrets`, `#fieldSize`,
+`#target`, `#scoring`, `#modifiers`) plus `#name`. Rather than an options
+form that mirrors the game's settings, the user sets the dialog up once and
+clicks "Save from open dialog" in the popup; the extension stores each
+group's selected label in dialog order. Quick start opens the dialog, shows
+the advanced settings, clicks the stored labels in order (Gamemode before its
+variant) and stops with a message if a stored option no longer exists. The
+rank boundary slider and the contents of Custom powers, pickups and
+modifiers are not captured. Applying a preset was verified by Claude in the
+user's Chrome on 2026-12-10 without creating a room, and the whole flow was
+confirmed by the user the same day.
+
+### D-24: Never store the room password
+2026-12-10 · Decided by Claude · **Active**
+
+Choosing Private (and probably Protected) adds an optional `#password`
+field. The preset only records whether a password was set. If so, Quick
+start applies the settings, focuses the password field and leaves Create
+room to the user.
+
+### D-25: Quick start creates the room straight away, with an opt-out
+2026-12-10 · Decided by Claude · **Active**
+
+"Quick start" should start, so with a saved preset it clicks the dialog's
+Create room button. A "Create room immediately" checkbox in the popup turns
+that off for anyone who wants to review the settings first. Without a preset,
+Quick start only opens the dialog.

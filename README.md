@@ -4,6 +4,13 @@ A Firefox and Chrome extension that exports your match results from [Curve Fever
 
 Curve Fever has no API for match history, so the extension does what you would do by hand: it opens your profile's **Matches** tab, scrolls back as far as you ask, opens each match and reads the final scores, players and powers.
 
+## Status
+
+- Done: export, automatic dashboard import, Firefox (signed) and Chrome (developer mode). Latest release 1.0.6.
+- In progress: **Quick start** (1.1.0, not yet released) creates a game room with your saved room settings.
+
+[TASKS.md](TASKS.md) logs what's been done and what's next.
+
 ## Features
 
 - One-click export from the toolbar. Opens curvefever.pro if needed and navigates to your match list.
@@ -11,6 +18,7 @@ Curve Fever has no API for match history, so the extension does what you would d
 - Progress box on the page, with a **Stop & download** button that keeps what has been fetched so far.
 - Downloads `curvefever_matcher_YYYY-MM-DD_HHMM.json` (local time, so several sessions a day don't collide).
 - **Open dashboard**: after the export, opens your dashboard's import page and imports the file automatically. The dashboard address is a setting, so anyone running the same dashboard can use it.
+- **Quick start**: opens Curve Fever (or switches to its tab) and creates a room with your saved room settings.
 
 ## Install (Firefox)
 
@@ -51,6 +59,16 @@ Exports are slow by nature: each match is opened one at a time, so a few seconds
 
 The JSON file is always downloaded as well, so you keep a copy.
 
+### Quick start
+
+Save your usual room settings once:
+1. In Curve Fever, click **Create room** and set up the Room settings dialog the way your group plays (advanced settings included).
+2. Open the extension popup and click **Save from open dialog**. The popup shows a summary, e.g. *Private · Classic FFA · Unranked · map XL*.
+
+Then click **Quick start** whenever you play. Curve Fever opens (or its tab comes to the front), the Room settings dialog opens, your settings are applied and the room is created. Untick **Create room immediately** to review the settings first. Without saved settings, Quick start just opens the dialog. Go back to the main menu first if you're in a room or another menu.
+
+The room password is never saved. If your saved settings used one, Quick start applies everything else and puts the cursor in the password field for you to type it. Custom powers, pickups and modifiers and the rank boundary aren't saved either.
+
 ## Output format
 
 ```jsonc
@@ -77,14 +95,16 @@ The JSON file is always downloaded as well, so you keep a copy.
 ```
 extension/
   manifest.json    Manifest V3, written to work in both Firefox and Chrome
-  popup.*          Toolbar popup: days back, max matches, Open dashboard
+  popup.*          Toolbar popup: export options, Quick start
   options.*        Settings page: dashboard URL (+ site permission request)
   export.js        Injected into curvefever.pro: navigation, scraping, download
-  background.js    Opens the dashboard and hands the file to its import page
+  background.js    Opens/switches tabs and injects scripts: export, Quick start, dashboard import
   icons/           PNG icons, rendered from icons/icon.html (Twemoji graphics)
 export-script.js   Original console script
 sign.sh            Signs the Firefox extension via addons.mozilla.org
 ```
+
+[AGENTS.md](AGENTS.md) explains the layering rules, [PLAN.md](PLAN.md) the design, and [DECISIONS.md](DECISIONS.md) records every decision, including the ones later overruled.
 
 ## Signing a release (Firefox)
 

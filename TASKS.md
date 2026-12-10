@@ -1,0 +1,85 @@
+# Tasks
+
+A log of completed work, newest last. Each entry is dated and says where the
+result lives: a commit, a file, or a change outside the repo. Decisions made
+along the way are in [DECISIONS.md](DECISIONS.md); this file is what was
+done.
+
+Entries before 2026-12-10 were written afterwards, when the documentation
+set was added. The repo's history was squashed on 2026-11-19 (D-17), so work
+from before then lives in commit `b3fa094`.
+
+## Done
+
+### 2026-11-16: Export extension for Firefox
+
+- Manifest V3 extension in `extension/`: popup (days back, max matches),
+  `export.js` adapted from `export-script.js` with automatic navigation and
+  an on-page progress box with Stop & download. In `b3fa094`.
+- Fixed Firefox's "non-structured-clonable data" error: `export.js` ends with
+  `undefined;`. In `b3fa094`.
+- Icons: first a navy curve (D-8), then 🤒 🐍 📥 and 🥵 🐍 📥 emoji (D-9).
+  Superseded on 2026-11-19.
+- `sign.sh` signs unlisted on AMO with keys from the Keychain. In `b3fa094`.
+
+#### Changes outside the repository, 2026-11-16
+
+- Keychain entries `amo-api-key` and `amo-api-secret` (added by the user).
+  Verified on 2026-11-19 with a read-only request to the AMO profile API.
+- Add-on `curvestats@kodamera.se` created on addons.mozilla.org (unlisted),
+  first signed by the user with `web-ext sign`.
+
+### 2026-11-19: Navigation fix, dashboard import, release
+
+- Profile button and Matches tab found by `guide-*` ids (D-11); confirmed by
+  the user. Version 1.0.3. In `b3fa094`.
+- "Open dashboard" checkbox, options page with the dashboard URL, background
+  script that opens `/import` and feeds the file to the drop zone (D-12,
+  D-13). Firefox fixes: wait for the real page, not about:blank; inject with
+  `world: 'MAIN'`. Confirmed by the user. Versions 1.0.4 and 1.0.5. In
+  `b3fa094`.
+- Local date and time in the export filename (D-15). In `b3fa094`.
+- README, `.gitignore`, public repo, Twemoji icon (D-16, D-17). Version
+  1.0.6. In `b3fa094`.
+- README: Chrome install via developer mode, confirmed working by the user
+  (D-18). Commit `06a4037`.
+
+#### Changes outside the repository, 2026-11-19
+
+- Signed on AMO: 1.0.3, 1.0.4, 1.0.5, 1.0.6 (`.xpi` files in
+  `extension/web-ext-artifacts/`, not committed).
+- GitHub: created `murrayhack/curvestats` (public), release `v1.0.6` with
+  `curvestats-1.0.6.xpi`, repo description and release notes updated for
+  Chrome.
+- GitHub: history squashed and force-pushed (main and tag `v1.0.6` moved to
+  `b3fa094`). Old commits pruned locally.
+- Local git config for this repo only: user.name "Alexander", user.email the
+  GitHub noreply address.
+
+### 2026-12-10: Quick start (phase 1) and documentation set
+
+- Quick start button in the popup: opens or switches to Curve Fever and
+  clicks Create room. **Unverified.** `extension/background.js`,
+  `extension/popup.*`. Version 1.1.0. Not yet committed.
+- Tab handling moved from the popup to the background script, fixing
+  exports started when no game tab was open (D-19). **Unverified.** Same
+  files.
+- Documentation set: AGENTS.md, CLAUDE.md, PLAN.md, DECISIONS.md, TASKS.md;
+  README gains Status, Quick start and links (D-22). Not yet committed.
+- In the user's Chrome (Claude in Chrome, signed in by the user): verified
+  `#guide-create-match-button` opens the Room settings dialog; read the
+  dialog's structure; ran `readRoomSettings` and `quickStart` (test preset,
+  no auto-create) from `background.js` in the page: all settings applied.
+  Reset and closed the dialog; no room was created.
+- Room presets (D-23, D-24, D-25): "Save from open dialog" and "Create room
+  immediately" in the popup, preset applied by Quick start, password never
+  stored. `extension/background.js`, `extension/popup.*`. Not yet committed.
+
+## Next
+
+- Confirmed by the user in Chrome, 2026-12-10: room presets and Quick start
+  work. Still to check: an export started from a non-game tab with no game
+  tab open (D-19).
+- Custom powers, pickups and modifiers: save and apply the actual selection,
+  not just "Custom". Needs a look at the game's Custom dialogs.
+- Commit 1.1.0 and the docs; sign and release once tested.

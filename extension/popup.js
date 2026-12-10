@@ -1,4 +1,3 @@
-const CF_URL = 'https://curvefever.pro/';
 const $ = id => document.getElementById(id);
 
 const status = (msg, isErr = false) => {
@@ -24,50 +23,50 @@ chrome.storage.local.get({ daysBack: 1, limit: '', openDashboard: true, dashboar
   });
 });
 
-const waitForTabLoad = tabId => new Promise(resolve => {
-  const listener = (id, info) => {
-    if (id === tabId && info.status === 'complete') {
-      chrome.tabs.onUpdated.removeListener(listener);
-      resolve();
-    }
-  };
-  chrome.tabs.onUpdated.addListener(listener);
-});
+// The background script finds or opens the Curve Fever tab and does the work, because
+// this popup closes as soon as that tab gets focus.
+const send = (msg, text) => {
+  chrome.runtime.sendMessage(msg);
+  status(text);
+  setTimeout(() => window.close(), 1200);
+};
 
-$('run').addEventListener('click', async () => {
+$('run').addEventListener('click', () => {
   const opts = {
     daysBack: Math.max(1, Number($('daysBack').value) || 1),
     limit: Number($('limit').value) || null,
     openDashboard: $('openDashboard').checked,
   };
   chrome.storage.local.set({ daysBack: opts.daysBack, limit: opts.limit || '', openDashboard: opts.openDashboard });
+  send({ type: 'cf-export', opts }, 'Starting – follow progress on the page.');
+});
 
-  try {
-    let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.url?.startsWith(CF_URL)) {
-      // Reuse an open Curve Fever tab if there is one, otherwise open a new one.
-      const [existing] = await chrome.tabs.query({ url: CF_URL + '*' });
-      if (existing) {
-        tab = existing;
-        await chrome.tabs.update(tab.id, { active: true });
-        await chrome.windows.update(tab.windowId, { focused: true });
-      } else {
-        status('Opening Curve Fever…');
-        tab = await chrome.tabs.create({ url: CF_URL });
-        await waitForTabLoad(tab.id);
-      }
-    }
+$('quickstart').addEventListener('click', () => {
+  chrome.storage.local.set({ autoCreate: $('autoCreate').checked });
+  send({ type: 'cf-quickstart' }, 'Creating a room…');
+});
 
-    status('Starting…');
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['export.js'] });
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: o => { window.__cfRun(o); },
-      args: [opts],
-    });
-    status('Running – follow progress on the page.');
-    setTimeout(() => window.close(), 1500);
-  } catch (err) {
-    status(String(err.message || err), true);
-  }
+// Room preset: saved from the game's open Room settings dialog, applied by Quick start.
+const describePreset = p => {
+  const get = id => p.settings.find(([k]) => k === id)?.[1];
+  return [get('access'), get('gamemodeVersion') || get('gamemode'), get('ranked'), get('fieldSize') && `map ${get('fieldSize')}`]
+    .filter(Boolean).join(' · ');
+};
+const showPreset = preset => {
+  const hint = $('presetHint');
+  hint.textContent = preset ? describePreset(preset) + ' · ' : 'No saved settings – opens Room settings · ';
+  const link = document.createElement('a');
+  link.textContent = preset ? 'Save again' : 'Save from open dialog';
+  link.title = 'Open Create room in Curve Fever, set it up, then click here';
+  link.onclick = async () => {
+    const result = await chrome.runtime.sendMessage({ type: 'cf-save-preset' });
+    if (result?.error) return status(result.error, true);
+    showPreset(result);
+    status('Room settings saved.');
+  };
+  hint.append(link);
+};
+chrome.storage.local.get({ roomPreset: null, autoCreate: true }, s => {
+  $('autoCreate').checked = s.autoCreate;
+  showPreset(s.roomPreset);
 });

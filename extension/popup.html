@@ -9,6 +9,8 @@
     label.check { justify-content: flex-start; gap: 6px; }
     input[type=number] { width: 70px; }
     button { width: 100%; margin-top: 10px; padding: 7px; font-weight: 600; cursor: pointer; }
+    hr { border: none; border-top: 1px solid #ddd; margin: 12px 0 0; }
+    button.secondary { font-weight: 500; }
     #status { margin-top: 8px; min-height: 1em; color: #555; }
     .err { color: #b00020 !important; }
     .hint { font-size: 11px; color: #777; margin: -2px 0 0 22px; }
@@ -22,6 +24,10 @@
   <label class="check"><input id="openDashboard" type="checkbox"> Open dashboard</label>
   <div class="hint" id="dashboardHint"></div>
   <button id="run">Export</button>
+  <hr>
+  <button id="quickstart" class="secondary" title="Opens Curve Fever and creates a room with your saved settings">Quick start</button>
+  <label class="check"><input id="autoCreate" type="checkbox"> Create room immediately</label>
+  <div class="hint" id="presetHint"></div>
   <div id="status"></div>
   <script src="popup.js"></script>
 </body>
