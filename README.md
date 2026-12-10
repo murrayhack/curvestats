@@ -6,8 +6,8 @@ Curve Fever has no API for match history, so the extension does what you would d
 
 ## Status
 
-- Done: export, automatic dashboard import, Firefox (signed) and Chrome (developer mode). Latest release 1.0.6.
-- In progress: **Quick start** (1.2.0, not yet released) creates a game room with your saved room settings and copies the invite link.
+- Done: export, automatic dashboard import, **Quick start** (creates a room with your saved settings and copies the invite link), Firefox (signed) and Chrome (developer mode). Latest release 1.2.0.
+- Next: saving custom powers and pickups in the room settings.
 
 [TASKS.md](TASKS.md) logs what's been done and what's next.
 

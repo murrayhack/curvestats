@@ -100,10 +100,17 @@ from before then lives in commit `b3fa094`.
 ### 2026-12-10: Confirmations
 
 - Confirmed by the user in Chrome, 2026-12-10: room presets and Quick start
-  work. Still to check: an export started from a non-game tab with no game
+  work.
+
+### 2026-12-10: Release 1.2.0
+
+- The user accepted AMO's updated Firefox Add-on Distribution Agreement.
+- Signed 1.2.0 on AMO (includes the unreleased 1.1.0). Commit `9fec60b`.
+
+#### Changes outside the repository, 2026-12-10
+
+- GitHub: pushed `main`, release `v1.2.0` with `curvestats-1.2.0.xpi`. Still to check: an export started from a non-game tab with no game
   tab open (D-19).
-- User: accept the AMO agreement, then sign and release (1.2.0 includes
-  1.1.0).
 - User: test 1.2.0 in Chrome and Firefox: save a preset with custom
   modifiers, Quick start, check that the invite link is on the clipboard.
 - Custom powers (icon grid) and custom pickups in the preset.
