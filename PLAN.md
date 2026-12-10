@@ -60,6 +60,14 @@ it and creates the room (D-25), except when the preset used a password,
 which is never stored (D-24). Closing the dialog without creating keeps
 nothing: the game resets name and settings when it reopens.
 
+Later the same day (D-26, D-27, D-28): the group always joins by invite link,
+so Quick start fills a random password whenever there is a password field.
+Custom modifiers are seven range inputs in a side panel and are now part of
+the preset. Once the room exists, its invite link (from the game's hidden
+`.groupInviteLinkInput`) is copied to the clipboard, with a "Copy invite
+link" button as the fallback when the browser refuses a copy without a
+click. Custom powers are an icon grid in another side panel; not done yet.
+
 Building it showed that the popup closes when the browser switches tab,
 which also broke exports started from a non-game tab when no game tab was
 open. Tab handling moved to the background script for both (D-19).
@@ -80,13 +88,16 @@ open. Tab handling moved to the background script for both (D-19).
 5. **Quick start, room settings.** Save the dialog as a preset, apply it,
    create the room. Written 2026-12-10 (1.1.0). Reading and applying were
    verified in the user's Chrome (no room created). Confirmed working by the
-   user in Chrome on 2026-12-10 (save, Quick start, room created). Custom
-   powers, pickups and modifiers only store "Custom", not the selection.
+   user in Chrome on 2026-12-10 (save, Quick start, room created).
+6. **Quick start, modifiers, password, link.** Custom modifier values, random
+   password, invite link to the clipboard. Written 2026-12-10 (1.2.0); tested
+   in the page in the user's Chrome. **Unverified**: the automatic copy with
+   the extension's permission, and Firefox.
 
 ## Open questions
 
-- Does a created room have an invite link or code worth copying to the
-  clipboard? Not looked at: it needs a room to be created.
-- Is a password required for Protected rooms? Not tested.
+- Is a password required for Protected rooms? Not tested; Quick start fills
+  one anyway.
+- Custom powers and custom pickups: worth saving too?
 - Should Quick start also work when already in a room, or only from the
   main menu?

@@ -7,7 +7,7 @@ Curve Fever has no API for match history, so the extension does what you would d
 ## Status
 
 - Done: export, automatic dashboard import, Firefox (signed) and Chrome (developer mode). Latest release 1.0.6.
-- In progress: **Quick start** (1.1.0, not yet released) creates a game room with your saved room settings.
+- In progress: **Quick start** (1.2.0, not yet released) creates a game room with your saved room settings and copies the invite link.
 
 [TASKS.md](TASKS.md) logs what's been done and what's next.
 
@@ -18,7 +18,7 @@ Curve Fever has no API for match history, so the extension does what you would d
 - Progress box on the page, with a **Stop & download** button that keeps what has been fetched so far.
 - Downloads `curvefever_matcher_YYYY-MM-DD_HHMM.json` (local time, so several sessions a day don't collide).
 - **Open dashboard**: after the export, opens your dashboard's import page and imports the file automatically. The dashboard address is a setting, so anyone running the same dashboard can use it.
-- **Quick start**: opens Curve Fever (or switches to its tab) and creates a room with your saved room settings.
+- **Quick start**: opens Curve Fever (or switches to its tab), creates a room with your saved room settings and copies the invite link.
 
 ## Install (Firefox)
 
@@ -67,7 +67,11 @@ Save your usual room settings once:
 
 Then click **Quick start** whenever you play. Curve Fever opens (or its tab comes to the front), the Room settings dialog opens, your settings are applied and the room is created. Untick **Create room immediately** to review the settings first. Without saved settings, Quick start just opens the dialog. Go back to the main menu first if you're in a room or another menu.
 
-The room password is never saved. If your saved settings used one, Quick start applies everything else and puts the cursor in the password field for you to type it. Custom powers, pickups and modifiers and the rank boundary aren't saved either.
+When the room is created, its invite link is copied to the clipboard – paste it in your group chat. If the browser doesn't allow copying, a **Copy invite link** button appears on the page instead. This also works when you click Create room yourself.
+
+Private and Protected rooms get a new random password every time. Nobody needs to know it: everyone joins with the invite link. Passwords are never saved.
+
+Custom modifiers are saved with their slider values. Custom powers, custom pickups and the rank boundary aren't saved yet.
 
 ## Output format
 

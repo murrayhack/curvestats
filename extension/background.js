@@ -93,27 +93,41 @@ const waitForLoad = (tabId, origin) => new Promise(resolve => {
 });
 
 // Runs in the Curve Fever page. Reads every option in the open Room settings dialog, in
-// the dialog's own order (Gamemode comes before the variant that depends on it).
+// the dialog's own order (Gamemode comes before the variant that depends on it), plus the
+// slider values when Modifiers is set to Custom.
 async function readRoomSettings() {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const form = document.querySelector('.create-match-content form');
   if (!form) return { error: 'Open the Room settings dialog (Create room) first.' };
   // The advanced settings are only in the DOM once shown; #powers is one of them.
   if (!form.querySelector('#powers')) {
     document.querySelector('.popup-container .advanced-button')?.click();
-    await new Promise(r => setTimeout(r, 500));
+    await sleep(500);
   }
   const settings = [...form.querySelectorAll('.toggle-buttons[id]')]
     .map(group => [group.id, group.querySelector(':scope > button.selected')?.textContent.trim()])
     .filter(([, label]) => label);
-  // The room password itself is never stored; only whether one was used, so Quick start
-  // can stop and let the user type it.
-  const hasPassword = !!form.querySelector('#password')?.value;
-  return { name: form.querySelector('#name')?.value || '', settings, hasPassword };
+
+  // The modifier sliders live in a side panel that only exists while it is open.
+  let modifiers = null;
+  const custom = form.querySelector('#modifiers > button.selected');
+  if (custom && /custom/i.test(custom.textContent)) {
+    if (!document.querySelector('.popup-container #COOLDOWN')) {
+      custom.click();
+      await sleep(500);
+    }
+    const sliders = [...document.querySelectorAll('.popup-container .c-slider input[type="range"][id]')];
+    if (!sliders.length) return { error: 'Could not read the custom modifiers. Open them (Modifiers → Custom) and try again.' };
+    modifiers = Object.fromEntries(sliders.map(i => [i.id, i.value]));
+  }
+  // No password is stored: Quick start generates a random one (the group joins by link).
+  return { name: form.querySelector('#name')?.value || '', settings, modifiers };
 }
 
 // Runs in the Curve Fever page. Clicks Create room on the main menu, applies the saved
-// preset to the Room settings dialog and, with autoCreate, creates the room. The game UI
-// appears a while after the page has loaded, hence the polling.
+// preset to the Room settings dialog and, with autoCreate, creates the room. Once the room
+// exists, its invite link is copied to the clipboard. The game UI appears a while after the
+// page has loaded, hence the polling.
 async function quickStart(preset, autoCreate) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const waitFor = async (fn, timeout) => {
@@ -123,13 +137,35 @@ async function quickStart(preset, autoCreate) {
     }
     return null;
   };
-  const notice = text => {
+  const notice = (text, ms = 8000) => {
     const box = document.createElement('div');
     box.textContent = text;
     box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:#112d45;color:#fff;' +
       'font:13px system-ui,sans-serif;padding:10px 12px;border-radius:8px;box-shadow:0 4px 16px #0008;max-width:320px';
     document.body.appendChild(box);
-    setTimeout(() => box.remove(), 8000);
+    setTimeout(() => box.remove(), ms);
+    return box;
+  };
+  // The game is a React app: set values through the native setter so React sees them.
+  const setValue = (input, value) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  // Returns whether the text reached the clipboard. writeText can hang instead of failing
+  // when the browser doesn't allow it, hence the time limit before the older fallback.
+  const copy = async text => {
+    const ok = await Promise.race([
+      navigator.clipboard.writeText(text).then(() => true, () => false),
+      sleep(1500).then(() => false),
+    ]);
+    if (ok) return true;
+    const area = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    return copied;
   };
 
   const button = await waitFor(() => {
@@ -141,45 +177,73 @@ async function quickStart(preset, autoCreate) {
     return;
   }
   button.click();
-  if (!preset) return;
 
   const form = await waitFor(() => document.querySelector('.create-match-content form'), 10e3);
   if (!form) { notice('Quick start: the Room settings dialog did not open.'); return; }
-  if (!form.querySelector('#powers')) {
-    document.querySelector('.popup-container .advanced-button')?.click();
-    await sleep(500);
-  }
 
-  if (preset.name) {
-    // The game is a React app: set the value through the native setter so React sees it.
-    const input = form.querySelector('#name');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, preset.name);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+  if (preset) {
+    if (!form.querySelector('#powers')) {
+      document.querySelector('.popup-container .advanced-button')?.click();
+      await sleep(500);
+    }
+    if (preset.name) setValue(form.querySelector('#name'), preset.name);
 
-  const missing = [];
-  for (const [id, label] of preset.settings) {
-    const option = [...form.querySelectorAll(`#${CSS.escape(id)} > button`)]
-      .find(b => b.textContent.trim().toLowerCase() === label.toLowerCase());
-    if (!option) { missing.push(`${id}: ${label}`); continue; }
-    if (!option.classList.contains('selected')) {
-      option.click();
-      await sleep(150);   // later options can depend on this one (Gamemode → variant)
+    const missing = [];
+    for (const [id, label] of preset.settings) {
+      const option = [...form.querySelectorAll(`#${CSS.escape(id)} > button`)]
+        .find(b => b.textContent.trim().toLowerCase() === label.toLowerCase());
+      if (!option) { missing.push(`${id}: ${label}`); continue; }
+      if (!option.classList.contains('selected')) {
+        option.click();
+        await sleep(150);   // later options can depend on this one (Gamemode → variant)
+      }
+    }
+    if (preset.modifiers) {
+      // Choosing Custom opens the slider panel; if Custom was already selected, reopen it.
+      if (!document.querySelector('.popup-container #COOLDOWN')) {
+        form.querySelector('#modifiers > button.selected')?.click();
+      }
+      await waitFor(() => document.querySelector('.popup-container #COOLDOWN'), 3000);
+      for (const [id, value] of Object.entries(preset.modifiers)) {
+        const slider = document.querySelector(`.popup-container input[type="range"]#${CSS.escape(id)}`);
+        if (slider) setValue(slider, value);
+        else missing.push(`modifier ${id}`);
+      }
+    }
+    if (missing.length) {
+      notice(`Quick start: some saved settings no longer exist (${missing.join(', ')}). Check the dialog and save the preset again.`);
+      return;   // don't create a room with settings the user didn't choose
+    }
+
+    // Private and Protected rooms show a password field. The group joins by invite link,
+    // so a fresh random password keeps strangers out without anyone having to know it.
+    const password = form.querySelector('#password');
+    if (password) {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      setValue(password, Array.from(crypto.getRandomValues(new Uint8Array(12)), b => chars[b % chars.length]).join(''));
+    }
+
+    if (autoCreate) {
+      await sleep(200);
+      [...form.querySelectorAll('button[type="submit"]')].find(b => /create room/i.test(b.textContent))?.click();
     }
   }
-  if (missing.length) {
-    notice(`Quick start: some saved settings no longer exist (${missing.join(', ')}). Check the dialog and save the preset again.`);
-    return;   // don't create a room with settings the user didn't choose
-  }
-  const password = form.querySelector('#password');
-  if (preset.hasPassword && password) {
-    password.focus();
-    notice('Quick start: settings applied. Type the room password, then click Create room.');
+
+  // Whether the room was created here or by the user, copy its invite link once it exists.
+  const link = await waitFor(() => document.querySelector('.groupInviteLinkInput')?.value, 5 * 60e3);
+  if (!link) return;
+  if (await copy(link)) {
+    notice('Room created – invite link copied to the clipboard.');
     return;
   }
-  if (autoCreate) {
-    [...form.querySelectorAll('button[type="submit"]')].find(b => /create room/i.test(b.textContent))?.click();
-  }
+  // Copying without a click was refused; a click on this button always counts as one.
+  const box = notice('Room created. ', 60e3);
+  const copyButton = Object.assign(document.createElement('button'), { textContent: 'Copy invite link' });
+  copyButton.style.cssText = 'margin-left:6px;cursor:pointer';
+  copyButton.onclick = async () => {
+    copyButton.textContent = (await copy(link)) ? 'Copied!' : link;
+  };
+  box.append(copyButton);
 }
 
 // Runs in the dashboard page. Waits for the import drop zone (the user may have to log in

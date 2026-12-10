@@ -104,6 +104,15 @@ allow access" when the permission is missing.
 tab after the extension is reloaded. Reload the game tab after updating the
 extension.
 
+**Clipboard without a click.** Browsers may refuse to copy without a user
+gesture, and `navigator.clipboard.writeText` has been seen to hang instead of
+rejecting. Race it against a timeout, then fall back to `execCommand`, then
+to a button the user clicks.
+
+**React-controlled inputs.** Setting `input.value` on the game's or the
+dashboard's inputs is ignored by React. Use the native value setter from
+`HTMLInputElement.prototype` and dispatch `input` and `change`.
+
 **Signing an existing version.** AMO rejects a version it has already
 signed. Bump `version` in `manifest.json` before `./sign.sh`.
 

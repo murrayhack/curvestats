@@ -47,8 +47,11 @@ the user accepted without changing it.
 | D-21 | 2026-12-10 | Quick start, phase 2: which room settings to apply, and how | Superseded by D-23 |
 | D-22 | 2026-12-10 | Standard documentation set and commit conventions | Active |
 | D-23 | 2026-12-10 | Room preset saved from the game's own dialog, applied by Quick start | Active |
-| D-24 | 2026-12-10 | Never store the room password | Active |
+| D-24 | 2026-12-10 | Never store the room password | Superseded by D-26 |
 | D-25 | 2026-12-10 | Quick start creates the room straight away, with an opt-out | Active |
+| D-26 | 2026-12-10 | Random room password on every Quick start | Active |
+| D-27 | 2026-12-10 | Custom modifier values are part of the preset | Active |
+| D-28 | 2026-12-10 | Copy the room's invite link when the room is created | Active |
 
 ## Entries
 
@@ -229,7 +232,7 @@ user's Chrome on 2026-12-10 without creating a room, and the whole flow was
 confirmed by the user the same day.
 
 ### D-24: Never store the room password
-2026-12-10 · Decided by Claude · **Active**
+2026-12-10 · Decided by Claude · **Superseded by D-26**
 
 Choosing Private (and probably Protected) adds an optional `#password`
 field. The preset only records whether a password was set. If so, Quick
@@ -243,3 +246,38 @@ room to the user.
 Create room button. A "Create room immediately" checkbox in the popup turns
 that off for anyone who wants to review the settings first. Without a preset,
 Quick start only opens the dialog.
+
+### D-26: Random room password on every Quick start
+2026-12-10 · Decided by the user · **Active**
+
+Supersedes D-24. The group always joins by invite link, so whenever the
+Room settings dialog shows a password field (Private, Protected), Quick
+start fills in a fresh random 12-character password from
+`crypto.getRandomValues`. Nobody needs to know it, and it is still never
+stored.
+
+### D-27: Custom modifier values are part of the preset
+2026-12-10 · Decided by the user · **Active**
+
+When Modifiers is Custom, the preset also stores the seven slider values
+(`#COOLDOWN`, `#ATTACK`, `#GAPS`, `#SPEED`, `#ROTATION`, `#RADIUS`,
+`#GAP_POINTS`; range inputs in a side panel that exists only while open).
+Saving reopens the panel if it was closed; Quick start sets the values
+through the native value setter so React sees them. Custom powers (a grid
+of icon toggles) and custom pickups are not captured yet. Verified by
+Claude in the user's Chrome on 2026-12-10.
+
+### D-28: Copy the room's invite link when the room is created
+2026-12-10 · Decided by the user · **Active**
+
+After Quick start, the extension waits up to five minutes for the room (so
+it also works when the user clicks Create room), reads the link from the
+game's hidden `.groupInviteLinkInput` (`https://curvefever.pro/invite/<id>`;
+the id belongs to the account, so the link takes friends to whatever room
+the host is in) and copies it. Adds the `clipboardWrite` permission, which
+browsers grant without a prompt. Copying without a click can be refused,
+and `navigator.clipboard.writeText` was seen to hang rather than fail, so it
+is raced against a 1.5 s timeout, then `execCommand('copy')` is tried, and
+if both fail the notice shows a "Copy invite link" button. The button was
+verified in the user's Chrome; the automatic copy with the extension's
+permission is **unverified**.

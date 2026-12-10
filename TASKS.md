@@ -77,9 +77,34 @@ from before then lives in commit `b3fa094`.
 
 ## Next
 
+- Commit `f6955b0`: Quick start with room presets and the documentation
+  set, version 1.1.0. Signing was refused by AMO (403): the user has to accept
+  the updated Firefox Add-on Distribution Agreement first. Not released.
+- Custom modifiers in the preset, random room password, invite link copied
+  to the clipboard with a fallback button (D-26, D-27, D-28). Version 1.2.0.
+  `extension/background.js`, `extension/popup.js`, `extension/manifest.json`
+  (`clipboardWrite`). Not yet committed.
+- Tested in the user's Chrome: reading custom modifiers (including with the
+  panel closed), applying a preset with Private, Unranked and custom
+  modifiers, random password, finding the invite link after Create room, and
+  the Copy invite link button (macOS clipboard checked). The automatic copy
+  without a click failed in the page itself; with the extension's
+  permission it is **unverified**.
+
+#### Changes outside the repository, 2026-12-10
+
+- Curve Fever, as the user: created two private test rooms with random
+  passwords and left them straight away. Clipboard overwritten with a test
+  string.
+
+### 2026-12-10: Confirmations
+
 - Confirmed by the user in Chrome, 2026-12-10: room presets and Quick start
   work. Still to check: an export started from a non-game tab with no game
   tab open (D-19).
-- Custom powers, pickups and modifiers: save and apply the actual selection,
-  not just "Custom". Needs a look at the game's Custom dialogs.
+- User: accept the AMO agreement, then sign and release (1.2.0 includes
+  1.1.0).
+- User: test 1.2.0 in Chrome and Firefox: save a preset with custom
+  modifiers, Quick start, check that the invite link is on the clipboard.
+- Custom powers (icon grid) and custom pickups in the preset.
 - Commit 1.1.0 and the docs; sign and release once tested.

@@ -49,7 +49,8 @@ $('quickstart').addEventListener('click', () => {
 // Room preset: saved from the game's open Room settings dialog, applied by Quick start.
 const describePreset = p => {
   const get = id => p.settings.find(([k]) => k === id)?.[1];
-  return [get('access'), get('gamemodeVersion') || get('gamemode'), get('ranked'), get('fieldSize') && `map ${get('fieldSize')}`]
+  return [get('access'), get('gamemodeVersion') || get('gamemode'), get('ranked'), get('fieldSize') && `map ${get('fieldSize')}`,
+    p.modifiers && 'custom modifiers']
     .filter(Boolean).join(' · ');
 };
 const showPreset = preset => {
