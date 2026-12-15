@@ -75,32 +75,7 @@ from before then lives in commit `b3fa094`.
   immediately" in the popup, preset applied by Quick start, password never
   stored. `extension/background.js`, `extension/popup.*`. Not yet committed.
 
-### 2026-12-15: Post session stats to Slack
-
-- "Post session to Slack" checkbox in the popup and a Slack webhook URL in
-  the options; after the dashboard import, the background script waits for
-  the last session to include the new matches, reads the six stat tiles and
-  posts them (D-30). `dropFile` now resolves once the file is handed over.
-  `extension/background.js`, `extension/options.*`, `extension/popup.*`.
-  Part of the unreleased 1.3.0.
-- Tested on the live dashboard in the user's Chrome (Claude in Chrome):
-  `readSessionStats` reads the six tiles and the Standings title; fresh for a
-  match at 10:18 in the 10:07–10:22 session, not fresh for "now". The Slack
-  message JSON was checked locally. Nothing was imported or posted.
-  **Unverified** end to end.
-
-### 2026-12-15: Confirmation and signing of 1.3.0
-
-- Confirmed by the user in Firefox (temporary add-on), 2026-12-15: "it
-  worked" after testing the Slack post (D-30). Custom powers and pickups
-  through the popup were not named separately.
-- Signed 1.3.0 on AMO (`extension/web-ext-artifacts/`, not committed).
-
-#### Changes outside the repository, 2026-12-15
-
-- GitHub: pushed `main`, release `v1.3.0` with `curvestats-1.3.0.xpi`.
-
-## Next
+### 2026-12-10: Commit 1.1.0, custom modifiers, password, invite link
 
 - Commit `f6955b0`: Quick start with room presets and the documentation
   set, version 1.1.0. Signing was refused by AMO (403): the user has to accept
@@ -175,6 +150,10 @@ from before then lives in commit `b3fa094`.
   worked" after testing the Slack post (D-30). Custom powers and pickups
   through the popup were not named separately.
 - Signed 1.3.0 on AMO (`extension/web-ext-artifacts/`, not committed).
+
+#### Changes outside the repository, 2026-12-15
+
+- GitHub: pushed `main`, release `v1.3.0` with `curvestats-1.3.0.xpi`.
 
 ## Next
 
