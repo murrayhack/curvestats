@@ -16,6 +16,9 @@
   <label for="dashboardUrl">Dashboard URL</label>
   <input id="dashboardUrl" type="url" placeholder="https://curvefever.example.com">
   <p>Your Curve Fever dashboard. When "Open dashboard" is ticked, its Import page opens after an export and the file is imported automatically. Leave empty to turn it off.</p>
+  <label for="slackWebhook">Slack webhook URL</label>
+  <input id="slackWebhook" type="password" placeholder="https://hooks.slack.com/services/…" autocomplete="off">
+  <p>An incoming webhook for your channel. When "Post session to Slack" is ticked, the last session's stats from the dashboard are posted there after the import. Stored only in this browser. Leave empty to turn it off.</p>
   <button id="save">Save</button><span id="status"></span>
   <script src="options.js"></script>
 </body>

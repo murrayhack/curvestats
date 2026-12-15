@@ -37,9 +37,9 @@ unless asked to.
 
 ```
 extension/popup.*       UI only: reads settings, sends a message to the background, closes
-extension/options.*     Settings page: dashboard URL, requests the site permission
+extension/options.*     Settings page: dashboard URL, Slack webhook, requests the site permissions
 extension/background.js Finds/opens tabs and injects scripts; injected page functions
-                        (quickStart, dropFile) live here too
+                        (quickStart, dropFile, readSessionStats) live here too; posts to Slack
 extension/export.js     Injected into curvefever.pro: navigation, scraping, progress box, download
 extension/manifest.json Permissions, background entry for both browsers, Firefox id
 export-script.js        Original stand-alone console script, kept as-is
@@ -50,7 +50,7 @@ sign.sh                 Signs a Firefox build on AMO with keys from the macOS Ke
    popup as soon as another tab gets focus, so tab handling and injection
    happen in `background.js`, triggered by a message.
 2. Game- and dashboard-markup knowledge stays in the injected code
-   (`export.js`, `quickStart`, `dropFile`). Prefer the game's stable
+   (`export.js`, `quickStart`, `dropFile`, `readSessionStats`). Prefer the game's stable
    `guide-*` element ids over text or class matching.
 3. Functions passed to `chrome.scripting.executeScript({ func })` are
    serialised: they cannot use variables from the surrounding scope.
@@ -108,6 +108,11 @@ extension.
 gesture, and `navigator.clipboard.writeText` has been seen to hang instead of
 rejecting. Race it against a timeout, then fall back to `execCommand`, then
 to a button the user clicks.
+
+**Dashboard lag.** The dashboard needs 10–15 s after an import before the
+session stats include the new matches. Posting to Slack straight away would
+post the previous numbers; `postSessionToSlack` reloads until the session's
+end time reaches the newest exported match, and posts nothing otherwise.
 
 **React-controlled inputs.** Setting `input.value` on the game's or the
 dashboard's inputs is ignored by React. Use the native value setter from

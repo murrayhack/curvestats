@@ -5,11 +5,20 @@ const status = (msg, isErr = false) => {
   $('status').className = isErr ? 'err' : '';
 };
 
-chrome.storage.local.get({ daysBack: 1, limit: '', openDashboard: true, dashboardUrl: '' }, s => {
+chrome.storage.local.get({ daysBack: 1, limit: '', openDashboard: true, dashboardUrl: '', postToSlack: false, slackWebhook: '' }, s => {
   $('daysBack').value = s.daysBack;
   $('limit').value = s.limit;
   $('openDashboard').checked = s.openDashboard && !!s.dashboardUrl;
   $('openDashboard').disabled = !s.dashboardUrl;
+  // Posting reads the stats from the dashboard after the import, so it needs both.
+  const canPost = () => $('openDashboard').checked && !!s.slackWebhook;
+  $('postToSlack').checked = s.postToSlack && canPost();
+  $('postToSlack').disabled = !canPost();
+  $('postToSlack').parentElement.title = s.slackWebhook ? '' : 'Set a Slack webhook URL in the options';
+  $('openDashboard').addEventListener('change', () => {
+    $('postToSlack').disabled = !canPost();
+    if (!canPost()) $('postToSlack').checked = false;
+  });
 
   const hint = $('dashboardHint');
   const link = document.createElement('a');
@@ -37,7 +46,7 @@ $('run').addEventListener('click', () => {
     limit: Number($('limit').value) || null,
     openDashboard: $('openDashboard').checked,
   };
-  chrome.storage.local.set({ daysBack: opts.daysBack, limit: opts.limit || '', openDashboard: opts.openDashboard });
+  chrome.storage.local.set({ daysBack: opts.daysBack, limit: opts.limit || '', openDashboard: opts.openDashboard, postToSlack: $('postToSlack').checked });
   send({ type: 'cf-export', opts }, 'Starting – follow progress on the page.');
 });
 
@@ -50,7 +59,7 @@ $('quickstart').addEventListener('click', () => {
 const describePreset = p => {
   const get = id => p.settings.find(([k]) => k === id)?.[1];
   return [get('access'), get('gamemodeVersion') || get('gamemode'), get('ranked'), get('fieldSize') && `map ${get('fieldSize')}`,
-    p.modifiers && 'custom modifiers']
+    p.modifiers && 'custom modifiers', p.disabled?.powers && 'custom powers', p.disabled?.pickups && 'custom pickups']
     .filter(Boolean).join(' · ');
 };
 const showPreset = preset => {

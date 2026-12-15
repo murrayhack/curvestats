@@ -52,6 +52,8 @@ the user accepted without changing it.
 | D-26 | 2026-12-10 | Random room password on every Quick start | Active |
 | D-27 | 2026-12-10 | Custom modifier values are part of the preset | Active |
 | D-28 | 2026-12-10 | Copy the room's invite link when the room is created | Active |
+| D-29 | 2026-12-11 | Custom powers and pickups are part of the preset, stored as the switched-off icons | Active |
+| D-30 | 2026-12-15 | Post the last session's six stat tiles to Slack after the dashboard import | Active |
 
 ## Entries
 
@@ -279,5 +281,45 @@ browsers grant without a prompt. Copying without a click can be refused,
 and `navigator.clipboard.writeText` was seen to hang rather than fail, so it
 is raced against a 1.5 s timeout, then `execCommand('copy')` is tried, and
 if both fail the notice shows a "Copy invite link" button. The button was
-verified in the user's Chrome; the automatic copy with the extension's
-permission is **unverified**.
+verified in the user's Chrome. The automatic copy with the extension's
+permission was confirmed by the user in Firefox and Chrome on 2026-12-10.
+
+### D-29: Custom powers and pickups are part of the preset, stored as the switched-off icons
+2026-12-11 · Decided by Claude (the feature was the user's request) · **Active**
+
+When Powers or Pickups is Custom, the game opens a side panel
+(`#customization-powers`, `#customization-pickups`; one open at a time,
+choices kept when switching) with icon groups (Powers, Shots, Bombs,
+Fevers, Special; Self, Others, All). Each icon is `.whitelisted` or
+`.blacklisted`, toggled by a click. The preset stores, per panel, only the
+blacklisted icons, so icons the game adds later are on by default. An icon
+is named `<group>/<image file>` with the build hash and extension removed
+(`Shots/PWR_ZAP`): the images have no alt text or title, and pickups repeat
+across groups. Quick start clicks every icon whose state differs, and stops
+with a notice if a saved icon no longer exists. Reading and applying were
+verified by Claude in the user's Chrome on 2026-12-11 (no room created).
+
+### D-30: Post the last session's six stat tiles to Slack after the dashboard import
+2026-12-15 · Requested by the user; details decided by Claude · **Active**
+
+After the export has been handed to the dashboard's drop zone, and when "Post
+session to Slack" is ticked, the background script opens
+`<dashboard>/?period=session` in a background tab and reads the six tiles at
+the top (`.tiles > .tile`, each `.k` label, `.v` value, `.d` detail; only the
+first `.tiles`, because player details further down reuse the class). The
+dashboard needs 10–15 s to update after an import, so the tab is reloaded
+every 5 s, for up to about 90 s, until the session's end time in the
+Standings title ("Tue 15 Dec 2026 · 10:07–10:22") reaches the newest
+exported match; if it never does, nothing is posted. The message (Block Kit:
+a linked title, one field per tile) goes to a Slack incoming webhook. Its URL
+is an option, stored only in `chrome.storage.local` and never in the repo,
+and must be on `hooks.slack.com`; saving it requests that host permission.
+The last posted stats are remembered so that an export with no new matches
+doesn't post the same numbers twice.
+
+Rejected: reading the dashboard's `/api/stats`. The user asked for the
+tiles as the dashboard shows them, and the dashboard's code is not in this
+repo, so its API could change without notice; the tiles are what people
+see. Reading the tiles and the freshness check were tested on the live page
+on 2026-12-15; nothing was posted to Slack (no webhook given). Confirmed end
+to end by the user in Firefox on 2026-12-15.

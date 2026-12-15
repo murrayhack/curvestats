@@ -59,23 +59,134 @@ async function injectExport(tabId, opts) {
 
 // Opens the configured dashboard's import page and hands it the file, as if it had been
 // dropped on the drop zone.
+// With "Post session to Slack", it then posts the session's stats once the dashboard has
+// caught up.
 function importOnDashboard(filename, json) {
-  chrome.storage.local.get({ dashboardUrl: '' }, async ({ dashboardUrl }) => {
-    if (!dashboardUrl) return;
-    const { origin } = new URL(dashboardUrl);
+  chrome.storage.local.get({ dashboardUrl: '', postToSlack: false, slackWebhook: '' }, async s => {
+    if (!s.dashboardUrl) return;
+    const { origin } = new URL(s.dashboardUrl);
     try {
       const tab = await chrome.tabs.create({ url: origin + '/import' });
       await waitForLoad(tab.id, origin);
-      await chrome.scripting.executeScript({
+      const [{ result: handed }] = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         world: 'MAIN',   // run as page code, so the dashboard can read the File we create
         func: dropFile,
         args: [filename, json],
       });
+      if (handed && s.postToSlack && s.slackWebhook) await postSessionToSlack(origin, s.slackWebhook, json);
     } catch (err) {
       console.warn('[cf-export] could not import on dashboard:', err);
     }
   });
+}
+
+// Waits until the dashboard's last session includes the newest exported match (the
+// dashboard takes 10–15 s to update after an import), then posts its six stat tiles to the
+// Slack webhook. Runs in a background tab that is left open on the session.
+async function postSessionToSlack(origin, webhook, json) {
+  const newest = JSON.parse(json).matches.map(m => Date.parse(m.datetime)).filter(Boolean).sort((a, b) => b - a)[0];
+  if (!newest) return;   // nothing exported, so there is no new session to report
+  const tab = await chrome.tabs.create({ url: origin + '/?period=session', active: false });
+  let stats = null;
+  // About 90 s in all: reload every 5 s, well past the dashboard's usual 10–15 s.
+  for (let attempt = 0; attempt < 18 && !stats?.fresh; attempt++) {
+    if (attempt) {
+      await new Promise(r => setTimeout(r, 5000));
+      await chrome.tabs.reload(tab.id);
+    }
+    await waitForLoad(tab.id, origin);
+    [{ result: stats }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readSessionStats, args: [newest] });
+  }
+  const tell = text => chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageNotice, args: [text] });
+  if (!stats?.fresh) {
+    await tell('Not posted to Slack: the last session on the dashboard does not include the new matches yet. ' + (stats?.error || ''));
+    return;
+  }
+  // Exporting twice without new matches would post the same numbers again.
+  const key = JSON.stringify([stats.title, stats.tiles]);
+  const { lastSlackPost } = await chrome.storage.local.get({ lastSlackPost: '' });
+  if (key === lastSlackPost) {
+    await tell('Not posted to Slack: these session stats were already posted.');
+    return;
+  }
+  const res = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(slackMessage(stats)),
+  }).catch(err => ({ ok: false, statusText: String(err) }));
+  if (!res.ok) {
+    await tell(`Posting to Slack failed: ${res.status || ''} ${res.statusText || ''}`.trim());
+    return;
+  }
+  await chrome.storage.local.set({ lastSlackPost: key });
+  await tell('Session stats posted to Slack.');
+}
+
+// Slack Block Kit: a header line linking to the session, then one field per tile.
+function slackMessage({ title, url, tiles }) {
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return {
+    text: `Curve Fever – ${title}`,   // shown in notifications
+    blocks: [
+      { type: 'section', text: { type: 'mrkdwn', text: `*<${url}|Curve Fever – ${esc(title)}>*` } },
+      {
+        type: 'section',
+        fields: tiles.slice(0, 10).map(t => ({   // Slack allows at most 10 fields
+          type: 'mrkdwn',
+          text: `*${esc(t.label)}*\n${esc(t.value)}` + (t.detail ? `\n_${esc(t.detail)}_` : ''),
+        })),
+      },
+    ],
+  };
+}
+
+// Runs in the dashboard's session page. Waits for the stat tiles (the page renders them
+// after its API calls) and reads them. `fresh` says whether the session shown reaches
+// `newest` (ms), the newest exported match, judged by the end time in the Standings
+// title, e.g. "Standings – Tue 15 Dec 2026 · 10:07–10:22".
+async function readSessionStats(newest) {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let title = null;
+  for (const t0 = Date.now(); Date.now() - t0 < 15e3 && !title; await sleep(300)) {
+    if (document.querySelector('.tiles .tile .v')) {
+      title = [...document.querySelectorAll('h2, h3')].map(h => h.textContent.trim()).find(t => /^Standings/.test(t));
+    }
+  }
+  if (!title) return { error: 'Could not find the stat tiles or the Standings title on the dashboard.' };
+  // The first grid is the period's six tiles; player details further down reuse .tiles.
+  const tiles = [...document.querySelector('.tiles').querySelectorAll(':scope > .tile')].map(tile => ({
+    label: tile.querySelector('.k')?.textContent.trim() || '',
+    value: tile.querySelector('.v')?.textContent.trim() || '',
+    detail: tile.querySelector('.d')?.textContent.trim() || '',
+  }));
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const m = title.match(/(\d{1,2}) (\w{3})\w* (\d{4}) · (\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  let fresh = false;
+  if (m && months.includes(m[2].toLowerCase())) {
+    const day = new Date(+m[3], months.indexOf(m[2].toLowerCase()), +m[1]);
+    const end = new Date(day.getFullYear(), day.getMonth(), day.getDate(), +m[6], +m[7]);
+    if (+m[6] * 60 + +m[7] < +m[4] * 60 + +m[5]) end.setDate(end.getDate() + 1);   // past midnight
+    // The export has minute precision and the title shows minutes too.
+    fresh = end.getTime() >= newest - 60e3;
+  }
+  return {
+    fresh,
+    title: title.replace(/^Standings\s*[–-]\s*/, ''),
+    url: location.href,
+    tiles,
+    error: m ? '' : 'Could not read the session time from: ' + title,
+  };
+}
+
+// Runs in any page: a short message in the corner.
+function pageNotice(text) {
+  const box = document.createElement('div');
+  box.textContent = '[Curve Fever export] ' + text;
+  box.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:#112d45;color:#fff;' +
+    'font:13px system-ui,sans-serif;padding:10px 12px;border-radius:8px;box-shadow:0 4px 16px #0008;max-width:360px';
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 15e3);
 }
 
 // Resolves once the tab has finished loading a page on `origin`. Firefox first reports a
@@ -94,7 +205,8 @@ const waitForLoad = (tabId, origin) => new Promise(resolve => {
 
 // Runs in the Curve Fever page. Reads every option in the open Room settings dialog, in
 // the dialog's own order (Gamemode comes before the variant that depends on it), plus the
-// slider values when Modifiers is set to Custom.
+// slider values when Modifiers is set to Custom and the switched-off icons when Powers or
+// Pickups is set to Custom.
 async function readRoomSettings() {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const form = document.querySelector('.create-match-content form');
@@ -120,8 +232,34 @@ async function readRoomSettings() {
     if (!sliders.length) return { error: 'Could not read the custom modifiers. Open them (Modifiers → Custom) and try again.' };
     modifiers = Object.fromEntries(sliders.map(i => [i.id, i.value]));
   }
+
+  // Custom powers and pickups are icon grids in a side panel (#customization-<group>), one
+  // panel open at a time. Each icon is whitelisted or blacklisted; only the blacklisted ones
+  // are stored, so icons the game adds later stay switched on. Icons are named by their
+  // image file without the build hash, prefixed with their group, since pickups repeat
+  // across groups (Self, Others, All).
+  const iconKeys = panel => [...panel.querySelectorAll('.customization-group')].flatMap(group => {
+    const name = [...group.querySelector('.customization-group-name').childNodes]
+      .filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
+    return [...group.querySelectorAll('.customization-group-elements > *')].map(icon => {
+      const file = (icon.querySelector('img')?.getAttribute('src') || '').split('/').pop().split('?')[0];
+      return [`${name}/${file.replace(/\.\w+$/, '').replace(/-[\w-]{8}$/, '')}`, icon];
+    });
+  });
+  const disabled = {};
+  for (const id of ['powers', 'pickups']) {
+    const custom = form.querySelector(`#${id} > button.selected`);
+    if (!custom || !/custom/i.test(custom.textContent)) continue;
+    if (!document.querySelector(`#customization-${id}`)) {
+      custom.click();   // opens this group's panel (and closes any other)
+      await sleep(500);
+    }
+    const panel = document.querySelector(`#customization-${id}`);
+    if (!panel) return { error: `Could not read the custom ${id}. Open them (${id} → Custom) and try again.` };
+    disabled[id] = iconKeys(panel).filter(([, icon]) => icon.classList.contains('blacklisted')).map(([key]) => key);
+  }
   // No password is stored: Quick start generates a random one (the group joins by link).
-  return { name: form.querySelector('#name')?.value || '', settings, modifiers };
+  return { name: form.querySelector('#name')?.value || '', settings, modifiers, disabled };
 }
 
 // Runs in the Curve Fever page. Clicks Create room on the main menu, applies the saved
@@ -210,6 +348,26 @@ async function quickStart(preset, autoCreate) {
         else missing.push(`modifier ${id}`);
       }
     }
+    // Same naming as readRoomSettings; the two functions are serialised separately, so it
+    // can't be shared.
+    const iconKeys = panel => [...panel.querySelectorAll('.customization-group')].flatMap(group => {
+      const name = [...group.querySelector('.customization-group-name').childNodes]
+        .filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
+      return [...group.querySelectorAll('.customization-group-elements > *')].map(icon => {
+        const file = (icon.querySelector('img')?.getAttribute('src') || '').split('/').pop().split('?')[0];
+        return [`${name}/${file.replace(/\.\w+$/, '').replace(/-[\w-]{8}$/, '')}`, icon];
+      });
+    });
+    for (const [id, off] of Object.entries(preset.disabled || {})) {
+      if (!document.querySelector(`#customization-${id}`)) form.querySelector(`#${id} > button.selected`)?.click();
+      const panel = await waitFor(() => document.querySelector(`#customization-${id}`), 3000);
+      if (!panel) { missing.push(`custom ${id}`); continue; }
+      const icons = iconKeys(panel);
+      for (const [key, icon] of icons) {
+        if (off.includes(key) !== icon.classList.contains('blacklisted')) icon.click();
+      }
+      missing.push(...off.filter(key => !icons.some(([k]) => k === key)).map(key => `${id} ${key}`));
+    }
     if (missing.length) {
       notice(`Quick start: some saved settings no longer exist (${missing.join(', ')}). Check the dialog and save the preset again.`);
       return;   // don't create a room with settings the user didn't choose
@@ -248,23 +406,28 @@ async function quickStart(preset, autoCreate) {
 
 // Runs in the dashboard page. Waits for the import drop zone (the user may have to log in
 // first, which the dashboard handles without a page reload) and feeds it the file.
+// Resolves to whether the file was handed over; executeScript waits for the promise.
 function dropFile(filename, json) {
   console.log('[cf-export] waiting for the import drop zone…');
   const t0 = Date.now();
-  const timer = setInterval(() => {
-    const input = document.querySelector('.drop input[type="file"]');
-    if (!input || input.disabled) {
-      if (Date.now() - t0 > 5 * 60e3) {
-        clearInterval(timer);
-        console.warn('[cf-export] gave up: no import drop zone found on this page.');
+  return new Promise(resolve => {
+    const timer = setInterval(() => {
+      const input = document.querySelector('.drop input[type="file"]');
+      if (!input || input.disabled) {
+        if (Date.now() - t0 > 5 * 60e3) {
+          clearInterval(timer);
+          console.warn('[cf-export] gave up: no import drop zone found on this page.');
+          resolve(false);
+        }
+        return;
       }
-      return;
-    }
-    clearInterval(timer);
-    const dt = new DataTransfer();
-    dt.items.add(new File([json], filename, { type: 'application/json' }));
-    input.files = dt.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    console.log('[cf-export] handed', filename, 'to the import drop zone.');
-  }, 300);
+      clearInterval(timer);
+      const dt = new DataTransfer();
+      dt.items.add(new File([json], filename, { type: 'application/json' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      console.log('[cf-export] handed', filename, 'to the import drop zone.');
+      resolve(true);
+    }, 300);
+  });
 }

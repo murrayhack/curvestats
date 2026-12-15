@@ -38,6 +38,15 @@ all stay the dashboard's. The dashboard URL is a setting, so any group
 running the same dashboard can use the extension (D-12, D-13). Confirmed
 working by the user, 2026-11-19.
 
+## Session stats to Slack (2026-12-15)
+
+After the import, the extension can post the last session's six stat tiles
+from the dashboard to a Slack channel through an incoming webhook (D-30). It
+reads the rendered tiles rather than the dashboard's API, and waits for the
+dashboard to catch up with the import (10–15 s) by comparing the session's
+end time with the newest exported match. Confirmed by the user in Firefox,
+2026-12-15.
+
 ## Distribution (2026-11-19)
 
 Firefox: unlisted signing on AMO, signed `.xpi` attached to GitHub Releases.
@@ -66,7 +75,11 @@ Custom modifiers are seven range inputs in a side panel and are now part of
 the preset. Once the room exists, its invite link (from the game's hidden
 `.groupInviteLinkInput`) is copied to the clipboard, with a "Copy invite
 link" button as the fallback when the browser refuses a copy without a
-click. Custom powers are an icon grid in another side panel; not done yet.
+click.
+
+On 2026-12-11 custom powers and pickups joined the preset (D-29): both are
+icon grids in side panels, and the preset stores which icons are switched
+off.
 
 Building it showed that the popup closes when the browser switches tab,
 which also broke exports started from a non-game tab when no game tab was
@@ -91,13 +104,18 @@ open. Tab handling moved to the background script for both (D-19).
    user in Chrome on 2026-12-10 (save, Quick start, room created).
 6. **Quick start, modifiers, password, link.** Custom modifier values, random
    password, invite link to the clipboard. Written 2026-12-10 (1.2.0); tested
-   in the page in the user's Chrome. **Unverified**: the automatic copy with
-   the extension's permission, and Firefox.
+   in the page in the user's Chrome. Automatic link copy confirmed by the
+   user in Firefox and Chrome, 2026-12-10 (released as 1.2.0).
+7. **Quick start, custom powers and pickups.** Written 2026-12-11 (1.3.0);
+   reading and applying tested in the page in the user's Chrome.
+   **Unverified** through the popup.
+8. **Session stats to Slack.** Written 2026-12-15 (1.3.0); reading the
+   dashboard tested on the live page. Confirmed working by the user in
+   Firefox on 2026-12-15; signed as 1.3.0.
 
 ## Open questions
 
 - Is a password required for Protected rooms? Not tested; Quick start fills
   one anyway.
-- Custom powers and custom pickups: worth saving too?
 - Should Quick start also work when already in a room, or only from the
   main menu?

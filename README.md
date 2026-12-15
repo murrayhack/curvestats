@@ -7,7 +7,7 @@ Curve Fever has no API for match history, so the extension does what you would d
 ## Status
 
 - Done: export, automatic dashboard import, **Quick start** (creates a room with your saved settings and copies the invite link), Firefox (signed) and Chrome (developer mode). Latest release 1.2.0.
-- Next: saving custom powers and pickups in the room settings.
+- New in 1.3.0: custom powers and pickups saved with the room settings; session stats posted to Slack.
 
 [TASKS.md](TASKS.md) logs what's been done and what's next.
 
@@ -18,6 +18,7 @@ Curve Fever has no API for match history, so the extension does what you would d
 - Progress box on the page, with a **Stop & download** button that keeps what has been fetched so far.
 - Downloads `curvefever_matcher_YYYY-MM-DD_HHMM.json` (local time, so several sessions a day don't collide).
 - **Open dashboard**: after the export, opens your dashboard's import page and imports the file automatically. The dashboard address is a setting, so anyone running the same dashboard can use it.
+- **Post session to Slack**: after the import, posts the last session's six stat tiles from the dashboard to a Slack channel.
 - **Quick start**: opens Curve Fever (or switches to its tab), creates a room with your saved room settings and copies the invite link.
 
 ## Install (Firefox)
@@ -59,6 +60,14 @@ Exports are slow by nature: each match is opened one at a time, so a few seconds
 
 The JSON file is always downloaded as well, so you keep a copy.
 
+### Post session stats to Slack
+
+1. In Slack, create an [incoming webhook](https://api.slack.com/messaging/webhooks) for your channel and copy its URL (`https://hooks.slack.com/…`).
+2. Paste it under **Slack webhook URL** in the extension's settings and click **Save**. The browser asks for permission to access hooks.slack.com. The URL is stored only in your browser.
+3. Tick **Open dashboard** and **Post session to Slack** in the popup, then export.
+
+After the import, the dashboard's last session opens in a background tab. The dashboard takes 10–15 seconds to update, so the extension reloads it until the session includes the new matches, then posts the six tiles at the top (matches, top rated, most wins and so on) with a link to the session. A note on that tab says whether it was posted. If the dashboard hasn't caught up after about 90 seconds, nothing is posted. Exporting again without new matches doesn't post the same stats twice.
+
 ### Quick start
 
 Save your usual room settings once:
@@ -71,7 +80,7 @@ When the room is created, its invite link is copied to the clipboard – paste i
 
 Private and Protected rooms get a new random password every time. Nobody needs to know it: everyone joins with the invite link. Passwords are never saved.
 
-Custom modifiers are saved with their slider values. Custom powers, custom pickups and the rank boundary aren't saved yet.
+Custom modifiers are saved with their slider values, and custom powers and pickups with which icons are switched off. The rank boundary isn't saved yet.
 
 ## Output format
 

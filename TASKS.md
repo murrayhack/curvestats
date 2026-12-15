@@ -75,6 +75,27 @@ from before then lives in commit `b3fa094`.
   immediately" in the popup, preset applied by Quick start, password never
   stored. `extension/background.js`, `extension/popup.*`. Not yet committed.
 
+### 2026-12-15: Post session stats to Slack
+
+- "Post session to Slack" checkbox in the popup and a Slack webhook URL in
+  the options; after the dashboard import, the background script waits for
+  the last session to include the new matches, reads the six stat tiles and
+  posts them (D-30). `dropFile` now resolves once the file is handed over.
+  `extension/background.js`, `extension/options.*`, `extension/popup.*`.
+  Part of the unreleased 1.3.0.
+- Tested on the live dashboard in the user's Chrome (Claude in Chrome):
+  `readSessionStats` reads the six tiles and the Standings title; fresh for a
+  match at 10:18 in the 10:07–10:22 session, not fresh for "now". The Slack
+  message JSON was checked locally. Nothing was imported or posted.
+  **Unverified** end to end.
+
+### 2026-12-15: Confirmation and signing of 1.3.0
+
+- Confirmed by the user in Firefox (temporary add-on), 2026-12-15: "it
+  worked" after testing the Slack post (D-30). Custom powers and pickups
+  through the popup were not named separately.
+- Signed 1.3.0 on AMO (`extension/web-ext-artifacts/`, not committed).
+
 ## Next
 
 - Commit `f6955b0`: Quick start with room presets and the documentation
@@ -109,9 +130,51 @@ from before then lives in commit `b3fa094`.
 
 #### Changes outside the repository, 2026-12-10
 
-- GitHub: pushed `main`, release `v1.2.0` with `curvestats-1.2.0.xpi`. Still to check: an export started from a non-game tab with no game
-  tab open (D-19).
-- User: test 1.2.0 in Chrome and Firefox: save a preset with custom
-  modifiers, Quick start, check that the invite link is on the clipboard.
-- Custom powers (icon grid) and custom pickups in the preset.
-- Commit 1.1.0 and the docs; sign and release once tested.
+- GitHub: pushed `main`, release `v1.2.0` with `curvestats-1.2.0.xpi`.
+
+### 2026-12-10: Confirmations after release
+
+- Confirmed by the user in Firefox and Chrome: Quick start copies the invite
+  link to the clipboard automatically (D-28).
+
+### 2026-12-11: Custom powers and pickups in the preset
+
+- `readRoomSettings` stores the switched-off icons of the custom powers and
+  pickups panels; `quickStart` applies them; the popup summary says "custom
+  powers" / "custom pickups" (D-29). `extension/background.js`,
+  `extension/popup.js`. Version 1.3.0.
+- Tested in the user's Chrome (Claude in Chrome): mapped both panels, switched
+  off two powers and one pickup, read them back, closed the dialog, applied
+  the preset with Quick start (no auto-create) and read the same settings
+  back. No room created. The tab then stopped accepting the tool ("Cannot
+  access a chrome-extension:// URL of different extension"), so the final
+  reset-and-close of the dialog was not confirmed. **Unverified** through
+  the popup.
+
+### 2026-12-15: Post session stats to Slack
+
+- "Post session to Slack" checkbox in the popup and a Slack webhook URL in
+  the options; after the dashboard import, the background script waits for
+  the last session to include the new matches, reads the six stat tiles and
+  posts them (D-30). `dropFile` now resolves once the file is handed over.
+  `extension/background.js`, `extension/options.*`, `extension/popup.*`.
+  Part of the unreleased 1.3.0.
+- Tested on the live dashboard in the user's Chrome (Claude in Chrome):
+  `readSessionStats` reads the six tiles and the Standings title; fresh for a
+  match at 10:18 in the 10:07–10:22 session, not fresh for "now". The Slack
+  message JSON was checked locally. Nothing was imported or posted.
+  **Unverified** end to end.
+
+### 2026-12-15: Confirmation and signing of 1.3.0
+
+- Confirmed by the user in Firefox (temporary add-on), 2026-12-15: "it
+  worked" after testing the Slack post (D-30). Custom powers and pickups
+  through the popup were not named separately.
+- Signed 1.3.0 on AMO (`extension/web-ext-artifacts/`, not committed).
+
+## Next
+
+- User test of 1.3.0: set custom powers and pickups, Save again, Quick start.
+- Release 1.3.0 on GitHub when the user asks.
+- Still to check: an export started from a non-game tab with no game tab
+  open (D-19).
