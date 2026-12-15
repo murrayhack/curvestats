@@ -96,6 +96,10 @@ from before then lives in commit `b3fa094`.
   through the popup were not named separately.
 - Signed 1.3.0 on AMO (`extension/web-ext-artifacts/`, not committed).
 
+#### Changes outside the repository, 2026-12-15
+
+- GitHub: pushed `main`, release `v1.3.0` with `curvestats-1.3.0.xpi`.
+
 ## Next
 
 - Commit `f6955b0`: Quick start with room presets and the documentation
@@ -175,6 +179,5 @@ from before then lives in commit `b3fa094`.
 ## Next
 
 - User test of 1.3.0: set custom powers and pickups, Save again, Quick start.
-- Release 1.3.0 on GitHub when the user asks.
 - Still to check: an export started from a non-game tab with no game tab
   open (D-19).
