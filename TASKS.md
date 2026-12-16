@@ -166,7 +166,6 @@ from before then lives in commit `b3fa094`.
 
 - `~/Downloads/curvefever-emoji/cf-{tower,hat,fist,unicorn,troll,sword}.png`.
 
-## Next
 ### 2026-12-15: Player emoji in the Slack post
 
 - Each player tile in the Slack post gets the player's emoji, looked up by
