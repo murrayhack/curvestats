@@ -14,6 +14,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   } else if (msg?.type === 'cf-save-preset') {
     saveRoomPreset().then(sendResponse);
     return true;   // keeps sendResponse valid until the promise settles
+  } else if (msg?.type === 'cf-default-hat-emoji') {
+    sendResponse(DEFAULT_HAT_EMOJI);
   } else if (msg?.type === 'cf-export-done') {
     importOnDashboard(msg.filename, msg.json);
   }
@@ -62,7 +64,7 @@ async function injectExport(tabId, opts) {
 // With "Post session to Slack", it then posts the session's stats once the dashboard has
 // caught up.
 function importOnDashboard(filename, json) {
-  chrome.storage.local.get({ dashboardUrl: '', postToSlack: false, slackWebhook: '' }, async s => {
+  chrome.storage.local.get({ dashboardUrl: '', postToSlack: false, slackWebhook: '', hatEmoji: DEFAULT_HAT_EMOJI }, async s => {
     if (!s.dashboardUrl) return;
     const { origin } = new URL(s.dashboardUrl);
     try {
@@ -74,7 +76,7 @@ function importOnDashboard(filename, json) {
         func: dropFile,
         args: [filename, json],
       });
-      if (handed && s.postToSlack && s.slackWebhook) await postSessionToSlack(origin, s.slackWebhook, json);
+      if (handed && s.postToSlack && s.slackWebhook) await postSessionToSlack(origin, s.slackWebhook, json, s.hatEmoji);
     } catch (err) {
       console.warn('[cf-export] could not import on dashboard:', err);
     }
@@ -84,7 +86,7 @@ function importOnDashboard(filename, json) {
 // Waits until the dashboard's last session includes the newest exported match (the
 // dashboard takes 10–15 s to update after an import), then posts its six stat tiles to the
 // Slack webhook. Runs in a background tab that is left open on the session.
-async function postSessionToSlack(origin, webhook, json) {
+async function postSessionToSlack(origin, webhook, json, hatEmoji) {
   const newest = JSON.parse(json).matches.map(m => Date.parse(m.datetime)).filter(Boolean).sort((a, b) => b - a)[0];
   if (!newest) return;   // nothing exported, so there is no new session to report
   const tab = await chrome.tabs.create({ url: origin + '/?period=session', active: false });
@@ -113,7 +115,7 @@ async function postSessionToSlack(origin, webhook, json) {
   const res = await fetch(webhook, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(slackMessage(stats)),
+    body: JSON.stringify(slackMessage(stats, parseHatEmoji(hatEmoji))),
   }).catch(err => ({ ok: false, statusText: String(err) }));
   if (!res.ok) {
     await tell(`Posting to Slack failed: ${res.status || ''} ${res.statusText || ''}`.trim());
@@ -123,19 +125,51 @@ async function postSessionToSlack(origin, webhook, json) {
   await tell('Session stats posted to Slack.');
 }
 
-// Slack Block Kit: a header line linking to the session, then one field per tile.
-function slackMessage({ title, url, tiles }) {
+// The dashboard gives each player a hat (an icon); in Slack each hat is shown as a custom
+// emoji. One "<hat key> <emoji>" pair per line; the key is the hat image's file name
+// (/hats/chess-tower.png → chess-tower). The default is the emoji the kodamera group
+// uploaded; the options page lets other groups change it.
+const DEFAULT_HAT_EMOJI = `chess-tower :cf-tower:
+top-hat :cf-hat:
+the-fist :cf-fist:
+unicorn :cf-unicorn:
+u-mad-bro :cf-troll:
+sword :cf-sword:`;
+
+const parseHatEmoji = text => Object.fromEntries(text.split('\n')
+  .map(line => line.trim().split(/\s+/))
+  .filter(([key, emoji]) => key && /^:[\w+-]+:$/.test(emoji || '')));
+
+// Slack Block Kit: a header line linking to the session, then one field per tile. Each
+// field puts the figure on the label's line and the player, with their emoji, below it:
+// "Matches: 4", "Top rated: 1,023 rating / Major cat", "Longest win streak: 2 / johnzzon".
+function slackMessage({ title, url, tiles }, emojiByHat = {}) {
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const withEmoji = (text, t) => (emojiByHat[t.hat] ? `${emojiByHat[t.hat]} ` : '') + esc(text);
+  const field = t => {
+    // A post is always about one session, so parts that say so ("1 session", "1 of 1
+    // session") or repeat its date ("16 Dec") add nothing. Details join parts with " · ".
+    const detail = t.detail.split(' · ')
+      .filter(part => !/^1 (of 1 )?sessions?$/.test(part) && !/^\d{1,2} [A-Z][a-z]{2}$/.test(part))
+      .join(' · ');
+    if (/^[\d.,\s%]+$/.test(t.value)) {
+      // The value is the figure; the detail is the player (or, for Matches, more figures).
+      return `*${esc(t.label)}:* ${esc(t.value)}` +
+        (detail ? `\n${emojiByHat[t.hat] ? withEmoji(detail, t) : `_${esc(detail)}_`}` : '');
+    }
+    // The value is the player; the detail is the figure.
+    return (detail ? `*${esc(t.label)}:* ${esc(detail)}` : `*${esc(t.label)}*`) + `\n${withEmoji(t.value, t)}`;
+  };
+  // Within one session, "Most session wins" is just the session's winner, the same as most
+  // wins in nearly every case; the user asked to leave it out.
+  const shown = tiles.filter(t => !/^most session wins$/i.test(t.label));
   return {
     text: `Curve Fever – ${title}`,   // shown in notifications
     blocks: [
       { type: 'section', text: { type: 'mrkdwn', text: `*<${url}|Curve Fever – ${esc(title)}>*` } },
       {
         type: 'section',
-        fields: tiles.slice(0, 10).map(t => ({   // Slack allows at most 10 fields
-          type: 'mrkdwn',
-          text: `*${esc(t.label)}*\n${esc(t.value)}` + (t.detail ? `\n_${esc(t.detail)}_` : ''),
-        })),
+        fields: shown.slice(0, 10).map(t => ({ type: 'mrkdwn', text: field(t) })),   // Slack allows at most 10 fields
       },
     ],
   };
@@ -159,6 +193,9 @@ async function readSessionStats(newest) {
     label: tile.querySelector('.k')?.textContent.trim() || '',
     value: tile.querySelector('.v')?.textContent.trim() || '',
     detail: tile.querySelector('.d')?.textContent.trim() || '',
+    // A tile about a player shows the player's hat behind it, as a CSS mask image
+    // (--hat: url(…/hats/chess-tower.png)); the file name is the hat's key.
+    hat: (tile.querySelector('.backdrop')?.style.getPropertyValue('--hat').match(/([\w-]+)\.\w+['")\s]*$/) || [])[1] || '',
   }));
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const m = title.match(/(\d{1,2}) (\w{3})\w* (\d{4}) · (\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);

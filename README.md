@@ -6,8 +6,8 @@ Curve Fever has no API for match history, so the extension does what you would d
 
 ## Status
 
-- Done: export, automatic dashboard import, **Quick start** (creates a room with your saved settings and copies the invite link), Firefox (signed) and Chrome (developer mode). Latest release 1.3.0.
-- New in 1.3.0: custom powers and pickups saved with the room settings; session stats posted to Slack.
+- Done: export, automatic dashboard import, **Quick start** (creates a room with your saved settings and copies the invite link), Firefox (signed) and Chrome (developer mode). Latest release 1.3.1.
+- New in 1.3: custom powers and pickups saved with the room settings; session stats posted to Slack with each player's emoji.
 
 [TASKS.md](TASKS.md) logs what's been done and what's next.
 
@@ -67,6 +67,8 @@ The JSON file is always downloaded as well, so you keep a copy.
 3. Tick **Open dashboard** and **Post session to Slack** in the popup, then export.
 
 After the import, the dashboard's last session opens in a background tab. The dashboard takes 10–15 seconds to update, so the extension reloads it until the session includes the new matches, then posts the six tiles at the top (matches, top rated, most wins and so on) with a link to the session. A note on that tab says whether it was posted. If the dashboard hasn't caught up after about 90 seconds, nothing is posted. Exporting again without new matches doesn't post the same stats twice.
+
+Each box about a player shows the player's emoji, chosen by the player's hat on the dashboard. Upload the hats to Slack as custom emoji and list them under **Slack emoji per hat** in the settings, one per line: the hat's image name on the dashboard and the emoji, e.g. `chess-tower :cf-tower:`. The default list matches the emoji the kodamera group uses.
 
 ### Quick start
 

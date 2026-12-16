@@ -155,6 +155,56 @@ from before then lives in commit `b3fa094`.
 
 - GitHub: pushed `main`, release `v1.3.0` with `curvestats-1.3.0.xpi`.
 
+### 2026-12-15: Slack emoji from the dashboard hats
+
+- Six player hats from the dashboard (`/hats/<key>.png`: chess-tower, top-hat,
+  the-fist, unicorn, u-mad-bro, sword) recoloured the way the dashboard tints
+  them (dark lines, colour by luminance) and scaled to 128×128 PNG for Slack
+  emoji. Done with headless Chrome; not part of the extension.
+
+#### Changes outside the repository, 2026-12-15
+
+- `~/Downloads/curvefever-emoji/cf-{tower,hat,fist,unicorn,troll,sword}.png`.
+
+## Next
+### 2026-12-15: Player emoji in the Slack post
+
+- Each player tile in the Slack post gets the player's emoji, looked up by
+  the tile's hat; "Slack emoji per hat" option with the group's six emoji as
+  the default (D-31). `extension/background.js`, `extension/options.*`.
+  Version 1.3.1.
+- Tested: hat keys read from the live dashboard's tiles in the user's Chrome;
+  message text checked locally. **Unverified** in Slack.
+
+### 2026-12-16: Slack post layout
+
+- Confirmed by the user, 2026-12-16: the Slack post with player emoji works.
+- Numeric tiles on one line ("Matches: 4"); "1 session", "1 of 1 session"
+  and dates ("16 Dec") left out of the details.
+  `extension/background.js`, still 1.3.1 (unreleased).
+- Figure on the label's line, player and emoji below, for every field
+  (Top rated, Most wins too); "Most session wins" left out (D-31). Test
+  payload rebuilt; posted when the user asked.
+- Test payload built from the live last session with `slackMessage` from
+  `background.js` and posted with curl (HTTP 200).
+
+#### Changes outside the repository, 2026-12-16
+
+- Keychain entry `curvefever-slack-webhook` (added by the user): the Slack
+  webhook URL, read by `security find-generic-password -s
+  curvefever-slack-webhook -w` for curl tests. Never printed.
+- Slack: two test posts of the 16 Dec 10:08–10:22 session (first layout,
+  then figure-on-label-line without "Most session wins").
+
+### 2026-12-16: Release 1.3.1
+
+- Layout confirmed by the user in Slack ("do it" after the second test post).
+- Signed 1.3.1 on AMO (`extension/web-ext-artifacts/`, not committed).
+
+#### Changes outside the repository, 2026-12-16 (release)
+
+- GitHub: pushed `main`, release `v1.3.1` with `curvestats-1.3.1.xpi`.
+
 ## Next
 
 - User test of 1.3.0: set custom powers and pickups, Save again, Quick start.

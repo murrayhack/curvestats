@@ -45,7 +45,9 @@ from the dashboard to a Slack channel through an incoming webhook (D-30). It
 reads the rendered tiles rather than the dashboard's API, and waits for the
 dashboard to catch up with the import (10–15 s) by comparing the session's
 end time with the newest exported match. Confirmed by the user in Firefox,
-2026-12-15.
+2026-12-15. Later the same day each player's emoji was added, looked
+up by the hat the dashboard shows on the tile (D-31; 1.3.1, **unverified**
+in Slack).
 
 ## Distribution (2026-11-19)
 

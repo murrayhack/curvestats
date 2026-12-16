@@ -54,6 +54,7 @@ the user accepted without changing it.
 | D-28 | 2026-12-10 | Copy the room's invite link when the room is created | Active |
 | D-29 | 2026-12-11 | Custom powers and pickups are part of the preset, stored as the switched-off icons | Active |
 | D-30 | 2026-12-15 | Post the last session's six stat tiles to Slack after the dashboard import | Active |
+| D-31 | 2026-12-15 | Player emoji in the Slack post, mapped from the tile's hat; editable, with the group's emoji as default | Active |
 
 ## Entries
 
@@ -323,3 +324,35 @@ repo, so its API could change without notice; the tiles are what people
 see. Reading the tiles and the freshness check were tested on the live page
 on 2026-12-15; nothing was posted to Slack (no webhook given). Confirmed end
 to end by the user in Firefox on 2026-12-15.
+
+### D-31: Player emoji in the Slack post, mapped from the tile's hat; editable, with the group's emoji as default
+2026-12-15 · Requested by the user; details decided by Claude · **Active**
+
+The user uploaded the six player hats as Slack emoji (`:cf-tower:`,
+`:cf-hat:`, `:cf-fist:`, `:cf-unicorn:`, `:cf-troll:`, `:cf-sword:`; see
+TASKS.md). Each dashboard tile about a player shows that player's hat as a
+`.backdrop` with `--hat: url(…/hats/<key>.png)`, so the post reads the hat
+key per tile instead of matching player names, which keeps working when a
+player changes hat or name. The emoji goes in front of the player's name:
+the tile's value when that is the name, otherwise its detail line.
+
+The hat → emoji mapping is an option (one `<hat key> :emoji:` per line).
+Its default is this group's six emoji, defined once in `background.js`
+(`DEFAULT_HAT_EMOJI`); the options page asks the background script for it.
+The setting is stored only when it differs from the default, so default
+changes reach users who never edited it. Keeps D-12's aim: another group
+can enter its own emoji, and hats without an emoji get none. Tested on
+the live dashboard (hat keys per tile) and locally (message text);
+Confirmed in Slack by the user on 2026-12-16.
+
+Layout changed on 2026-12-16 at the user's request: a numeric tile is one
+line ("*Matches:* 4") with the detail below. Detail parts that only say it
+is one session ("1 session", "1 of 1 session") or repeat its date ("16 Dec")
+are left out; the session's date and time are in the linked title.
+
+Later on 2026-12-16, also at the user's request: every field puts the
+figure on the label's line and the player, with emoji, on the line below
+("*Most wins:* 2 of 4 matches" / ":cf-unicorn: johnzzon"; likewise Top
+rated with its rating). The "Most session wins" tile is left out of the
+post: within one session it only names the session's winner.
+Confirmed by the user in Slack; released as 1.3.1 on 2026-12-16.

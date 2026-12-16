@@ -5,7 +5,8 @@
   <style>
     body { font: 13px system-ui, sans-serif; margin: 12px; color: #112d45; min-width: 360px; }
     label { display: block; font-weight: 600; margin-bottom: 4px; }
-    input { width: 100%; box-sizing: border-box; padding: 6px; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 6px; }
+    textarea { font: 12px ui-monospace, monospace; }
     p { color: #666; font-size: 12px; margin: 4px 0 10px; }
     button { padding: 6px 14px; cursor: pointer; }
     #status { margin-left: 8px; }
@@ -19,6 +20,9 @@
   <label for="slackWebhook">Slack webhook URL</label>
   <input id="slackWebhook" type="password" placeholder="https://hooks.slack.com/services/…" autocomplete="off">
   <p>An incoming webhook for your channel. When "Post session to Slack" is ticked, the last session's stats from the dashboard are posted there after the import. Stored only in this browser. Leave empty to turn it off.</p>
+  <label for="hatEmoji">Slack emoji per hat</label>
+  <textarea id="hatEmoji" rows="6" spellcheck="false"></textarea>
+  <p>Shown next to each player in the Slack post. One hat per line: the hat's image name on the dashboard (e.g. <code>chess-tower</code> for <code>/hats/chess-tower.png</code>), a space, and a custom emoji in your workspace (e.g. <code>:cf-tower:</code>). Empty it to go back to the default.</p>
   <button id="save">Save</button><span id="status"></span>
   <script src="options.js"></script>
 </body>
